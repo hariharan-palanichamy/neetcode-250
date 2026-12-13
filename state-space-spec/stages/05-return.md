@@ -62,12 +62,12 @@ flowchart TD
 
 ```java
 // Stage 5: Return (EXHAUSTED_EXIT across all 1-indexed nodes 1..n)
-int maxTime = 0;
+long maxTime = 0;
 for (int i = 1; i <= n; i++) {
     if (dist[i] >= INF) return -1; // unreachable node -> sentinel -1
     maxTime = Math.max(maxTime, dist[i]);
 }
-return maxTime;
+return (int) maxTime;
 ```
 
 ---

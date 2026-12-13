@@ -45,14 +45,26 @@ flowchart TD
 
 ### A. Linear Reduction Playbook (129 / 250 Problems)
 
-#### 1. Sliding Window (Exact 3-Step Skeleton)
+#### 1. Sliding Window (2 Distinct Shrink Polarities — Pick the Right One!)
 ```java
+// Pattern A — LONGEST valid window (e.g., Longest Substring Without Repeating Chars):
+// Shrink WHILE INVALID, update answer AFTER shrink (window is now valid).
 for (int r = 0; r < n; r++) {
     // 1. Expand r: add nums[r] to window state
     while (windowInvalid) {
         // 2. Shrink l: remove nums[l] from window state; l++;
     }
-    // 3. Update answer (after shrink for LONGEST; inside valid-shrink loop for SHORTEST)
+    // 3. Window is now valid -> update maxLen = Math.max(maxLen, r - l + 1);
+}
+
+// Pattern B — SHORTEST valid window (e.g., Minimum Window Substring, Min Size Subarray Sum):
+// Shrink WHILE VALID, update answer INSIDE the while loop BEFORE removing nums[l]!
+for (int r = 0; r < n; r++) {
+    // 1. Expand r: add nums[r] to window state
+    while (windowValid) {
+        // 2. Window is valid -> update minLen / bestStart here!
+        // 3. Shrink l: remove nums[l] from window state; l++;
+    }
 }
 ```
 
@@ -120,8 +132,13 @@ void insertAfter(Node a, Node x) { // e.g., insertAfter(head, node) to move to f
 - **Concurrent meeting rooms:** Sort by `start` + **Min-Heap of `end` times**. If `curr[0] >= minHeap.peek()`, `minHeap.poll()` (reuse room); always `minHeap.offer(curr[1])`.
 
 #### 6. Prefix / Hashing / Greedy / Bitwise / Matrix Loops
-- **Hashing / Prefix Pass:** In 1 loop, check `map.containsKey(needed)` *before* inserting `curr` (avoids pairing element with itself!).
-- **Greedy Pass:** Maintain running boundary (`farthest = Math.max(farthest, i + nums[i])` or `curSum = Math.max(nums[i], curSum + nums[i])`).
+- **Hashing / Prefix-Sum Pass:** Decide what the map stores **before** writing the loop:
+  - *"Exists?"* → `Set<Integer>`
+  - *"Longest length / indices?"* → `Map<Integer, Integer>` storing **first index** (`map.putIfAbsent(sum, i)`)
+  - *"How many subarrays?"* → `Map<Integer, Integer>` storing **frequency count** (`ans += map.getOrDefault(sum - k, 0); map.merge(sum, 1, Integer::sum);`). Check `sum - k` *before* updating `sum` so you never pair a prefix with itself!
+- **Greedy Pass (2 Flavors):**
+  - *Local optimum:* `curSum = Math.max(nums[i], curSum + nums[i])`.
+  - *Horizon / Frontier (e.g., Jump Game II):* track `currEnd` (furthest index reachable with `jumps` jumps) and `farthest = Math.max(farthest, i + nums[i])` (furthest reachable with `jumps + 1`); whenever `i == currEnd` (and `i < n - 1`), increment `jumps++` and set `currEnd = farthest`!
 - **Bitwise Loop:** XOR all elements (`ans ^= x`), or loop `while (n != 0) { count++; n &= (n - 1); }`, or fixed 32-bit loop `for (int i = 0; i < 32; i++)`.
 - **Matrix Spiral / Layers:** Track 4 walls `top, bot, left, right` and shrink one wall after each edge sweep.
 
@@ -136,17 +153,18 @@ void insertAfter(Node a, Node x) { // e.g., insertAfter(head, node) to move to f
 
 #### 2. Dijkstra & Bellman-Ford (Weighted Shortest Path)
 ```java
-// Dijkstra (weights >= 0):
+// Dijkstra (weights >= 0, using long distances with INF = Long.MAX_VALUE / 4):
 while (!pq.isEmpty()) {
-    int[] cur = pq.poll();
-    int d = cur[0], u = cur[1];
+    long[] cur = pq.poll();
+    long d = cur[0];
+    int u = (int) cur[1];
     if (d > dist[u]) continue;                    // skip stale heap entry!
     // Single-target problem? -> if (u == target) return d; (EARLY_EXIT)
     for (int[] edge : adj.get(u)) {
         int v = edge[0], w = edge[1];
         if (d + w < dist[v]) {
             dist[v] = d + w;
-            pq.offer(new int[]{dist[v], v});
+            pq.offer(new long[]{dist[v], v});
         }
     }
 }
@@ -154,7 +172,7 @@ while (!pq.isEmpty()) {
 
 // Bellman-Ford / At-Most-K-Stops (handles negative weights OR edge-count limits!):
 for (int round = 0; round <= k; round++) {
-    int[] next = dist.clone(); // copy snapshot so each round uses at most 1 extra edge!
+    long[] next = dist.clone(); // copy snapshot so each round uses at most 1 extra edge!
     for (int[] e : edges) {
         if (dist[e[0]] < INF && dist[e[0]] + e[2] < next[e[1]]) next[e[1]] = dist[e[0]] + e[2];
     }
@@ -216,7 +234,8 @@ int dfs(TreeNode node) {
 2. **List the finite choices at `state`** (e.g., take vs. skip; match vs. delete/insert; buy vs. sell vs. cooldown).
 3. **Write the transition formula combining choices** (`min`, `max`, `+`, or `||`) using only **smaller** subproblems:
    - *Linear Prefix (1D):* `dp[i]` from `dp[i-1]`, `dp[i-2]`, or `dp[i - coin]`.
-   - *Two-Sequence 2D (LCS / Edit Distance):* if `s1[i-1] == s2[j-1]` → `1 + dp[i-1][j-1]`; else → `max(dp[i-1][j], dp[i][j-1])` (or `1 + min(ins, del, rep)`).
+   - *Two-Sequence 2D — **LCS (Maximize Common Length)**:* base cases `dp[i][0] = 0`, `dp[0][j] = 0`; if `s1[i-1] == s2[j-1]` → **`1 + dp[i-1][j-1]`**; else → `max(dp[i-1][j], dp[i][j-1])`.
+   - *Two-Sequence 2D — **Edit Distance (Minimize Edit Cost)**:* base cases `dp[i][0] = i`, `dp[0][j] = j`; if `s1[i-1] == s2[j-1]` → **`0 + dp[i-1][j-1]`** (matching costs **0**, NOT 1!); else → `1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])` (delete, insert, replace).
    - *Knapsack / Target:* 0/1 (each item once) → 1D loop capacity **backwards**; Unbounded (reuse items) → loop capacity **forwards**.
    - *Interval `(l, r)`:* iterate length `len = 1..n`, try every split point `k` in `[l..r]`.
 4. **Set base cases & fill order** (or use Top-Down Memo: base case → `if (memo != UNSET) return memo` → compute → store & return).

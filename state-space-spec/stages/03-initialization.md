@@ -45,7 +45,7 @@ flowchart TD
 | Goal | Safe Initial Value | Bug to Avoid |
 |---|---|---|
 | **Maximize** | `Integer.MIN_VALUE` (or `nums[0]`) | `0` fails when all answers are negative |
-| **Minimize** | `Integer.MAX_VALUE` — or `INF = 1_000_000_000` if adding weights! | `Integer.MAX_VALUE + 1` overflows to negative |
+| **Minimize** | Derive `INF` strictly from **Stage 1's problem bounds**: must satisfy `INF > maxPossibleAnswer` AND `INF + maxStepWeight <= MAX_VALUE`!<br>• **Safest default for graphs/sums:** `final long INF = Long.MAX_VALUE / 4;` (exceeds any 32-bit path cost and never overflows `INF + w`!).<br>• **Bounded `int` DP (e.g., Coin Change):** `int INF = amount + 1;` | NEVER hardcode `1_000_000_000` if a real path can cost $\ge 10^9$ (Dijkstra will reject valid paths!), and never add to `Integer.MAX_VALUE` (overflows to negative!). |
 | **Sum / Count** | `0` (use `long` if sum $> 2 \times 10^9$) | 32-bit `int` overflow |
 | **Product** | `1` (or `nums[0]`) | `0` wipes out the product |
 
@@ -85,14 +85,14 @@ for (int[] e : times) {
     adj.get(e[0]).add(new int[]{e[1], e[2]}); // {neighbor, weight}
 }
 
-final int INF = 1_000_000_000;
-int[] dist = new int[n + 1];
+final long INF = Long.MAX_VALUE / 4; // strictly greater than any possible path cost (n-1)*maxWeight!
+long[] dist = new long[n + 1];
 Arrays.fill(dist, INF);
 dist[k] = 0;
 
 // Min-Heap ordered by distance {dist, node}
-PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> Integer.compare(a[0], b[0]));
-pq.offer(new int[]{0, k});
+PriorityQueue<long[]> pq = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+pq.offer(new long[]{0L, k});
 ```
 
 ---

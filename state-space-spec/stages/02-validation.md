@@ -48,7 +48,9 @@ Pick the row matching your problem's input and guard every applicable boundary *
 | **Graph / 2D Grid** | `grid == null`, `m == 0 \|\| n == 0`, `n == 0`, `edges.length != n - 1` (tree check), `start == target` | `0`, `false`, `new int[0]` |
 | **Intervals** | `intervals == null`, `n <= 1` | `intervals`, `0`, `true` |
 | **Numbers / Bits / Math** | `n == 0`, negative input, `Integer.MIN_VALUE`, `x == 0` or `x == 1`, divide by zero | `0`, `1`, `false` |
-| **Stateful Design Class** | Constructor: `capacity <= 0`; Per-op: `isEmpty()`, `!map.containsKey(key)`, `isFull()` | `-1`, `false`, `null` (must NOT mutate persistent state!) |
+| **Stateful Design — Constructor** | `capacity <= 0` | Clamp/store `capacity = 0` safely |
+| **Stateful Design — Read / Remove Ops** (`get`, `pop`, `deQueue`, `peek`) | Structure is empty (`isEmpty()`) OR key not found (`!map.containsKey(key)`) | `-1`, `false`, `null` (`BOUNDARY_EXIT` — do NOT mutate state!) |
+| **Stateful Design — Write / Insert Ops** (`put`, `push`, `enQueue`) | **Operation-specific!**<br>• `capacity == 0` → `BOUNDARY_EXIT` (`return` / `false`).<br>• **Non-evicting bounded** (e.g., `CircularQueue.enQueue`) when `isFull()` → `BOUNDARY_EXIT` (`return false`).<br>• **Evicting cache** (`LRU/LFU.put`): missing key is **normal insert** (NOT an exit!), and `isFull()` means **evict victim & insert** in Stage 4 (NOT an exit!). | `false` / `return` only when write is disallowed |
 
 ---
 

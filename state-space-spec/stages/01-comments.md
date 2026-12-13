@@ -66,7 +66,7 @@ First identify **which variable bounds total work** (not always array length! E.
 | Exact lookup, frequency count, grouping by canonical key (anagrams, Sudoku), $O(1)$ membership | Linear Reduction | **HashMap / HashSet** (or fixed `int[26]` array) |
 | Sorted array OR monotonic yes/no (*"min possible max"*, *"smallest feasible rate"*) | Linear Reduction | **Binary Search** (index or answer space) |
 | Contiguous subarray/substring (*"longest/shortest with condition"*) + monotonic shrink | Linear Reduction | **Sliding Window** (`l, r` + freq/count) |
-| Contiguous subarray sum = `K` (negatives allowed) or range sum queries | Linear Reduction | **Prefix Sum + HashMap** (or 1D/2D Prefix Array) |
+| Contiguous subarray sum = `K` (negatives allowed) or range sum queries | Linear Reduction | **Prefix Sum + HashMap** (store **counts** for *"how many"*, **first index** for *"longest"*, **`HashSet`** for *"exists"*) |
 | Pairs/triplets in sorted array, palindrome, in-place dedup/partition | Linear Reduction | **Two Pointers** (opposite ends or slow/fast write) |
 | *"Next greater/smaller"*, valid brackets, histogram area, nested decoding | Linear Reduction | **Stack / Monotonic Stack** |
 | Overlapping ranges, meetings, merge/insert schedules | Linear Reduction | **Intervals:** sort by `start` to merge; sort by `end` to max non-overlapping; sort by `start` + Min-Heap of `end` for rooms |
@@ -87,19 +87,27 @@ First identify **which variable bounds total work** (not always array length! E.
 
 ---
 
-### 1.1c Four Mechanical Disambiguation Rules (Zero Guessing!)
+### 1.1c Five Mechanical Disambiguation Rules (Zero Guessing!)
 
 1. **Brute Force → Bottleneck Killer (when unsure):** Write the 1-line brute force, circle the repeated inner work, and replace it: repeated lookup → `HashMap/Set`; repeated min/max → `Heap/Monotonic Stack`; repeated range sum → `Prefix Sum`; repeated `(i, j)` calls → `Memo/DP`; monotonic search → `Binary Search`.
-2. **Backtracking vs. Greedy vs. DP:**
+2. **Choosing What to Store in a HashMap / HashSet (Existence vs. Index vs. Count):**
+   - Question asks *"Does **any** valid pair/subarray exist?"* (`true/false`) → **`HashSet<Key>`** (existence only).
+   - Question asks *"Which **indices** / **Longest** valid subarray?"* → **`HashMap<Key, FirstIndex>`** (store earliest index; do NOT overwrite on repeat!).
+   - Question asks *"**How many** valid pairs/subarrays?"* → **`HashMap<Key, Count>`** (every earlier occurrence of `needed` forms a distinct valid match! Example: `nums = [0, 0], k = 0` has prefix sums `0 (empty), 0 (idx 0), 0 (idx 1)` → `1 + 2 = 3` subarrays; a `HashSet` loses one!).
+3. **Backtracking vs. Greedy (2 Kinds!) vs. DP:**
    - Need **ALL** valid solutions/paths → **Backtracking**.
-   - Need **count / min / max / yes-no**: try a simple local choice (e.g., always pick earliest end / largest jump) and try for 30s to break it with a 3-element counterexample (like coins `[1, 3, 4]`, target `6`). If you can prove it safe (exchange argument) → **Greedy**; if it breaks or choices couple future states → **DP**.
-3. **How to Derive State $S$ & Invariant $I(S)$ ("Pause-Halfway" Recipe):**
+   - Need **count / min / max / yes-no**:
+     - Test **two** families of Greedy before giving up on Greedy:
+       1. *Local-best / Earliest-finish Greedy* (e.g., sort intervals by end time).
+       2. *Horizon / Frontier Greedy* (track current reach boundary `currEnd` and best next reach `farthest` — e.g., **Jump Game II**: *"take the biggest immediate jump"* fails `[2, 3, 1, 1, 4]` with 3 jumps, but tracking `[currEnd, farthest]` finds the optimal 2 jumps in $O(N)$!).
+     - Only switch to **DP** once no local or horizon greedy invariant works (e.g., *Coin Change* `[1, 3, 4]`, target `6` — choices couple future subproblems with no monotonic frontier).
+4. **How to Derive State $S$ & Invariant $I(S)$ ("Pause-Halfway" Recipe):**
    - Ask: *"If I pause halfway through, what minimal variables determine all remaining legal decisions?"* Those exact variables are **State $S$** (for DP: 1 variable → 1D `dp[i]`; 2 variables like `(i, j)` or `(i, remaining)` or `(l, r)` → 2D `dp[i][j]`).
    - Fill in the **Invariant $I(S)$ sentence template** for your paradigm:
      - *Linear Reduction:* `"After processing up to i (or window [l..r]), <condition> holds and best is optimal so far."`
      - *Frontier Search:* `"Every settled/popped node has its final optimal <dist/order/visited>, and the frontier holds all discovered next candidates."`
      - *Subproblem Decomp.:* `"dp[state] holds the exact answer for <subproblem>, and all smaller states it reads are already computed."`
-4. **How to Detect Multi-Stage Problems:**
+5. **How to Detect Multi-Stage Problems:**
    - Ask: *"Can I run my traversal directly on the raw input, or do I first need a cleaner order/structure (sorted array, adjacency list, reversed second half, prefix/suffix array)?"* If yes → split cleanly into Stage 1 → Stage 2!
 
 ---

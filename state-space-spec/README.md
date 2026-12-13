@@ -27,11 +27,13 @@ Each stage below is a **single self-contained guide** with its own **Mermaid flo
 | File | Purpose |
 |---|---|
 | [stages/](stages/) | Self-contained stage-by-stage guides (flowchart + formal contract + actionable playbook) |
-| [DSATemplateStateSpace.qnt](DSATemplateStateSpace.qnt) | Formal **Quint specification** (7 workflow vars, 8 execution vars, 12 safety invariants, 40 exact scenarios, 48 reachability observations) |
-| [validate_250_coverage.ps1](validate_250_coverage.ps1) | Verifies **250 / 250 NeetCode problems** map onto the 3 timeless CS traversal paradigms |
+| [WALKTHROUGHS.md](WALKTHROUGHS.md) | 3 complete interviewer-grade derivation walkthroughs (*tried first → failed → final solution*) |
+| [GuideSnippetTests.java](GuideSnippetTests.java) | **Layer-B Executable Verification:** compiles & tests guide rules/formulas against assumption-breaker inputs |
+| [DSATemplateStateSpace.qnt](DSATemplateStateSpace.qnt) | **Layer-A Formal Quint Spec:** verifies workflow & execution control-flow (12 invariants, 40 scenarios, 48 observations) |
+| [validate_250_coverage.ps1](validate_250_coverage.ps1) | Maps all 250 NeetCode problem titles to the 3 paradigm labels *(taxonomy labeling check only — not semantic execution proof)* |
 | [neetcode_250_state_mapping.csv](neetcode_250_state_mapping.csv) | Clean 250-problem lookup table (`Paradigm`, `StateScope`, `Composition`) |
-| [DSASolutionTemplate.java](DSASolutionTemplate.java) | Clean, zero-boilerplate **Java 6-Step Expert Template** |
-| [REFINEMENT_LOG.md](REFINEMENT_LOG.md) | Complete audit trail (`v1 → v4 → e1 → e2 → Quint Final Equilibrium`) |
+| [DSASolutionTemplate.java](DSASolutionTemplate.java) | Clean, zero-boilerplate **Java 6-Step Expert Template** (Function + Stateful Class) |
+| [REFINEMENT_LOG.md](REFINEMENT_LOG.md) | Complete audit trail (`v1 → v4 → e1 → e2 → Quint v2 → Layer-B Verification`) |
 
 ---
 
@@ -164,6 +166,10 @@ quint.cmd run state-space-spec\DSATemplateStateSpace.qnt --invariant=allInvarian
 quint.cmd verify state-space-spec\DSATemplateStateSpace.qnt --invariant=allInvariants --max-steps=20
 quint.cmd verify state-space-spec\DSATemplateStateSpace.qnt --backend=tlc --invariant=allInvariants
 
-# 6. Verify 250 / 250 coverage across all 18 NeetCode category files
+# 6. Layer-B Semantic Verification: compile & execute guide code snippets against assumption-breaker tests
+javac state-space-spec\GuideSnippetTests.java
+java -cp state-space-spec GuideSnippetTests
+
+# 7. Check 250-problem paradigm taxonomy table
 powershell -ExecutionPolicy Bypass -File "state-space-spec\validate_250_coverage.ps1"
 ```

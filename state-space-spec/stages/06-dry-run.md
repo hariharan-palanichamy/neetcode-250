@@ -44,8 +44,14 @@ flowchart TD
    Track `(Step | State S | Invariant I(S) OK?)` — check index `0`, index `n - 1`, and loop exit.
 2. **Trace 1 Smallest Edge Case ($N = 0$ or $N = 1$):**
    Confirm Stage 2 prevents `NullPointerException` / `IndexOutOfBoundsException`. For Linked Lists, trace 1-node and 2-node lists. For Stateful Design classes, trace a multi-op sequence (`put → put → get → evict → get`).
-3. **Trace 1 Adversarial Case:**
-   Negatives, all duplicates, already sorted/reverse sorted, unreachable target (`-1`), disconnected graph, or `capacity = 1`.
+3. **Trace 1 Assumption-Breaker Case (Target Your Exact Core Assumption!):**
+   Don't just pick random tricky inputs — deliberately construct the **1 tiny input that breaks your solution if its core assumption is wrong**:
+   - *Prefix Sum + Count Map:* Input where the **same prefix sum occurs multiple times** (e.g., `[0, 0], k = 0` → must return `3`, immediately catching a `HashSet` bug that returns `2`!).
+   - *Shortest Sliding Window:* Minimal exact-fit input (e.g., `s = "AB", t = "AB"` → must return `"AB"`, catching wrong shrink polarity!).
+   - *Edit Distance / Cost DP:* Identical strings (e.g., `"a" → "a"` → must return `0`, catching an accidental `1 + dp[i-1][j-1]` LCS formula!).
+   - *Dijkstra / Weighted Graph:* Path whose true cost reaches the problem's upper bound (catches hardcoded `INF`!).
+   - *Stateful Evicting Cache (LRU):* `put` on full cache (evicts victim, does NOT early-exit) + `put` updating existing key (does NOT grow size).
+   - *General adversarial inputs:* Negatives, duplicates, sorted/reverse-sorted, unreachable target (`-1`), disconnected graph.
 4. **Recalculate ACTUAL Complexity (Check 5 Silent Traps!):**
 
 | Silent Code Trap | Complexity Impact | Fix |
