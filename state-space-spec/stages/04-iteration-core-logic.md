@@ -1,0 +1,226 @@
+# Stage 4: Iteration / Core Logic (Write State Transition $\delta: S \to S'$)
+
+[← Prev: Stage 3 — Initialization](03-initialization.md) · [Overview](../README.md) · [Next: Stage 5 — Return →](05-return.md)
+
+---
+
+## 1. Stage Flowchart (Authoring Checklist)
+
+```mermaid
+flowchart TD
+    ENTER(["Enter Stage 4: Write Core Logic"]) --> CHOOSE["Pick Paradigm Playbook (Linear Reduction / Frontier Search / Subproblem Decomp.)"]
+    CHOOSE --> WRITE["Write Loop or Recursion Header + Optional EARLY_EXIT + Transition S -> S'"]
+    WRITE --> VERIFY{"Does Transition Preserve I(S') & Strictly Decrease Progress P(S)?"}
+
+    VERIFY -- "Spotted Missing Edge Guard" --> S2(["Mid-Coding Jump -> Stage 2: Validation (Resumes Here)"])
+    VERIFY -- "Need Extra State Variable" --> S3(["Mid-Coding Jump -> Stage 3: Initialization"])
+    VERIFY -- "Approach Cannot Maintain Invariant" --> ABORT(["Abort Early -> Stage 1.1: Redesign Approach"])
+
+    VERIFY -- "Yes" --> MULTI{"Another Sequential Stage to Write?"}
+    MULTI -- "Yes (Write Next Stage Init + Loop)" --> WRITE
+    MULTI -- "No (All Core Logic Written)" --> S5(["Proceed to Stage 5: Return"])
+```
+
+---
+
+## 2. Verified Scenarios for Stage 4 (6 Workflow + 5 Runtime Scenarios in Quint Spec)
+
+| Scenario ID | Layer | Condition | Next Stage | Meaning |
+|---|---|---|---|---|
+| `S4_TRAVERSE_FIRST_DRAFT` | Authoring | First pass, logic has a subtle bug | `5_RETURN` | Caught at Stage 6 Dry Run |
+| `S4_TRAVERSE_FIRST_SOUND` | Authoring | First pass, transition & termination sound | `5_RETURN` | Clean core logic written |
+| `S4_MIDCODE_JUMP_TO_S2` | Authoring | Spotted missing edge guard mid-coding | `2_VALIDATE` | Patch Stage 2 and resume here |
+| `S4_MIDCODE_JUMP_TO_S3` | Authoring | Realized extra state variable needed | `3_INITIALIZE` | Add state in Stage 3 and return here |
+| `S4_TRAVERSE_REPAIR_TO_S5` | Authoring | Repaired logic bug from Stage 6 | `5_RETURN` | Re-check exit condition in Stage 5 |
+| `S4_MIDCODE_ABORT_TO_S1_1` | Authoring | Approach cannot maintain $I(S')$ | `1.1_UNDERSTAND` | Clean abort without writing broken code |
+| `EXEC_TR_SUBPROBLEM_FRAME` | Runtime | Recursive/backtracking base case resolved | `TRANSITION` | Pops local frame ONLY (not global exit) |
+| `EXEC_TR_PROGRESS_STEP` | Runtime | Deterministic or frontier step $\delta(S) \to S'$ | `TRANSITION` | Advances while decreasing $P(S)$ |
+| `EXEC_TR_EARLY_EXIT` | Runtime | Target found or impossibility proven | `EXIT (EARLY_EXIT)` | Stops immediately |
+| `EXEC_TR_COMPOSE_NEXT_STAGE` | Runtime | Stage $k$ finished, Stage $k+1$ remains | `INITIALIZE` | Seeds next stage from current $S$ |
+| `EXEC_TR_EXHAUSTED_EXIT` | Runtime | All work/stages done (or 0-step closed form) | `EXIT (EXHAUSTED_EXIT)` | Extracts final result |
+
+---
+
+## 3. Concrete Playbooks for All 3 Timeless Paradigms
+
+### A. Linear Reduction Playbook (129 / 250 Problems)
+
+#### 1. Sliding Window (Exact 3-Step Skeleton)
+```java
+for (int r = 0; r < n; r++) {
+    // 1. Expand r: add nums[r] to window state
+    while (windowInvalid) {
+        // 2. Shrink l: remove nums[l] from window state; l++;
+    }
+    // 3. Update answer (after shrink for LONGEST; inside valid-shrink loop for SHORTEST)
+}
+```
+
+#### 2. Binary Search (Zero Infinite-Loop Rules)
+- Always use `int mid = lo + (hi - lo) / 2;`.
+- **Exact match (`while (lo <= hi)`):** EVERY branch excludes `mid` (`lo = mid + 1` / `hi = mid - 1` / `return mid`).
+- **First-True / Min Feasible (`while (lo < hi)`):**
+  ```java
+  if (feasible(mid)) hi = mid; else lo = mid + 1; // returns lo
+  ```
+- **Last-True / Max Feasible (safe `while (lo <= hi)` — avoids ceiling-mid infinite loops!):**
+  ```java
+  if (feasible(mid)) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  ```
+
+#### 3. Two Pointers & Monotonic Stack
+- **Two Pointers:** Move the limiting pointer (the smaller wall in Container/Rain Water; the side moving sum closer to target in 2Sum/3Sum). For in-place dedup/remove, keep a `write` pointer and advance it only on valid items.
+- **Monotonic Stack (store INDICES when you need distance/width!):**
+```java
+// Example: Next Greater Element (decreasing stack of indices)
+for (int i = 0; i < n; i++) {
+    while (!st.isEmpty() && nums[i] > nums[st.peek()]) {
+        int idx = st.pop();
+        ans[idx] = i - idx; // or nums[i]
+    }
+    st.push(i);
+}
+```
+
+- **Monotonic Deque (Sliding Window Max / Min of Size `k` in $O(N)$):**
+```java
+// Decreasing deque of INDICES: front always holds max of current window [i-k+1 .. i]
+for (int i = 0; i < n; i++) {
+    while (!dq.isEmpty() && dq.peekFirst() <= i - k) dq.pollFirst();      // 1. drop out-of-window
+    while (!dq.isEmpty() && nums[dq.peekLast()] <= nums[i]) dq.pollLast(); // 2. maintain order
+    dq.offerLast(i);                                                       // 3. push index
+    if (i >= k - 1) ans[i - k + 1] = nums[dq.peekFirst()];                 // 4. read window max
+}
+```
+
+#### 4. Linked List & Doubly Linked List (DLL) Pointer Rewiring
+```java
+// Singly Linked List Reversal: 3 pointers (prev, curr, next)
+ListNode prev = null, curr = head;
+while (curr != null) {
+    ListNode next = curr.next; // 1. save next
+    curr.next = prev;          // 2. reverse link
+    prev = curr;               // 3. advance prev
+    curr = next;               // 4. advance curr
+}
+// Midpoint / Cycle: ListNode slow = head, fast = head;
+// while (fast != null && fast.next != null) { slow = slow.next; fast = fast.next.next; }
+
+// Doubly Linked List (with sentinel head <-> tail, e.g. LRU Cache):
+void remove(Node x) { x.prev.next = x.next; x.next.prev = x.prev; }
+void insertAfter(Node a, Node x) { // e.g., insertAfter(head, node) to move to front
+    x.next = a.next; x.prev = a;
+    a.next.prev = x; a.next = x;
+}
+```
+
+#### 5. Interval Sweep (3 Exact Sort Rules)
+- **Merge overlapping:** Sort by `start` (`a[0]`). If `curr[0] <= last[1]`, merge `last[1] = Math.max(last[1], curr[1])`; else add `curr`.
+- **Max non-overlapping / min removals:** Sort by `end` (`a[1]`). Keep interval if `curr[0] >= prevEnd` and update `prevEnd = curr[1]`; else skip (count removal).
+- **Concurrent meeting rooms:** Sort by `start` + **Min-Heap of `end` times**. If `curr[0] >= minHeap.peek()`, `minHeap.poll()` (reuse room); always `minHeap.offer(curr[1])`.
+
+#### 6. Prefix / Hashing / Greedy / Bitwise / Matrix Loops
+- **Hashing / Prefix Pass:** In 1 loop, check `map.containsKey(needed)` *before* inserting `curr` (avoids pairing element with itself!).
+- **Greedy Pass:** Maintain running boundary (`farthest = Math.max(farthest, i + nums[i])` or `curSum = Math.max(nums[i], curSum + nums[i])`).
+- **Bitwise Loop:** XOR all elements (`ans ^= x`), or loop `while (n != 0) { count++; n &= (n - 1); }`, or fixed 32-bit loop `for (int i = 0; i < 32; i++)`.
+- **Matrix Spiral / Layers:** Track 4 walls `top, bot, left, right` and shrink one wall after each edge sweep.
+
+---
+
+### B. Frontier Search Playbook (63 / 250 Problems)
+
+#### 1. BFS & 2D Grid 4-Direction Traversal
+- Mark `visited[next] = true` **AT ENQUEUE TIME** (`q.offer(next)`), NEVER after `poll()`.
+- For level/steps count, freeze `int sz = q.size();` before the inner `for (int i = 0; i < sz; i++)` loop.
+- **2D Grid Neighbors:** `int[][] dirs = {{1,0},{-1,0},{0,1},{0,-1}};` → for each `{dr, dc}`, compute `nr = r + dr, nc = c + dc`, check `0 <= nr && nr < m && 0 <= nc && nc < n && !visited[nr][nc]`.
+
+#### 2. Dijkstra & Bellman-Ford (Weighted Shortest Path)
+```java
+// Dijkstra (weights >= 0):
+while (!pq.isEmpty()) {
+    int[] cur = pq.poll();
+    int d = cur[0], u = cur[1];
+    if (d > dist[u]) continue;                    // skip stale heap entry!
+    // Single-target problem? -> if (u == target) return d; (EARLY_EXIT)
+    for (int[] edge : adj.get(u)) {
+        int v = edge[0], w = edge[1];
+        if (d + w < dist[v]) {
+            dist[v] = d + w;
+            pq.offer(new int[]{dist[v], v});
+        }
+    }
+}
+// All-nodes problem (e.g. Network Delay Time)? -> EXHAUSTED_EXIT: take max(dist[1..n]) (or -1 if any == INF)
+
+// Bellman-Ford / At-Most-K-Stops (handles negative weights OR edge-count limits!):
+for (int round = 0; round <= k; round++) {
+    int[] next = dist.clone(); // copy snapshot so each round uses at most 1 extra edge!
+    for (int[] e : edges) {
+        if (dist[e[0]] < INF && dist[e[0]] + e[2] < next[e[1]]) next[e[1]] = dist[e[0]] + e[2];
+    }
+    dist = next;
+}
+```
+
+#### 3. Topological Sort (Kahn's BFS)
+```java
+while (!q.isEmpty()) {
+    int u = q.poll();
+    taken++; // or order[idx++] = u
+    for (int v : adj.get(u)) {
+        if (--indegree[v] == 0) q.offer(v);
+    }
+}
+// Stage 5: cycle exists iff taken < numCourses!
+```
+
+#### 4. Graph DFS, Union-Find (DSU), Trie & Heaps
+- **Directed Cycle DFS (3-color):** `0 = unvisited`, `1 = visiting (on stack)`, `2 = done`. Seeing `1` → cycle (`EARLY_EXIT`)!
+- **Union-Find (DSU) — 3 Generic Patterns:**
+  1. *Explicit edges `(u, v)` / Cycle / MST:* if `!union(u, v)` → redundant edge / cycle! (For MST Kruskal, sort edges by weight first.)
+  2. *Implicit edges from shared key (e.g., Accounts Merge):* `if (seen.containsKey(key)) union(i, seen.get(key)); else seen.put(key, i);`
+  3. *Group / extract components after unions:* Always key by **`int root = find(i);`** (NEVER raw `parent[i]`, which can be stale!).
+- **Trie Insert / Search:** Walk `TrieNode cur = root;` for each char `c`: `int idx = c - 'a';` create child on insert or return `false` if `null` on search; check `cur.isWord` at end. (Wildcard `.` uses recursive DFS over all 26 non-null children!)
+- **Heap Patterns:**
+  - *Kth Largest / Top K:* Keep a **Min-Heap** of size `k` (`offer(x)`; if `pq.size() > k`, `pq.poll()`).
+  - *Running Median (Two Heaps):* `low` (Max-Heap, lower half) + `high` (Min-Heap, upper half); rebalance so `0 <= low.size() - high.size() <= 1`.
+
+---
+
+### C. Subproblem Decomposition Playbook (58 / 250 Problems)
+
+#### 1. Tree Postorder Aggregation vs. Top-Down DFS
+- **Top-Down (Path Carrying):** Pass state down as parameter (`dfs(node.left, maxSoFar)`).
+- **Bottom-Up (Subtree Metric + Global Answer — e.g., Diameter, Max Path Sum, Balanced Tree):**
+```java
+int dfs(TreeNode node) {
+    if (node == null) return 0;               // local base case
+    int left  = dfs(node.left);               // solve left subproblem
+    int right = dfs(node.right);              // solve right subproblem
+    globalAns = Math.max(globalAns, left + right); // update global metric
+    return 1 + Math.max(left, right);         // return single-branch metric upward!
+}
+```
+
+#### 2. Backtracking (Exact 3 Branching Rules)
+1. **Base case:** Record a **copy** (`res.add(new ArrayList<>(path))`) and `return` (local frame only!).
+2. **Branching rule:**
+   - *Subsets / Combinations (each item once):* loop `for (int i = start; i < n; i++)` → recurse with **`i + 1`**.
+   - *Combinations with unlimited reuse:* recurse with **`i`** (same index).
+   - *Permutations / Grid Word Search:* track `boolean[] used` (or temporarily mark grid cell `'#'`).
+3. **Skip duplicates (on sorted input):** `if (i > start && nums[i] == nums[i - 1]) continue;`.
+4. **Always Undo:** `path.add(x)` → `dfs(...)` → `path.remove(path.size() - 1)` (and `used[i] = false`).
+
+#### 3. Dynamic Programming — The 4-Step Universal Recurrence Recipe
+1. **Define `dp[state]` in 1 English sentence** (e.g., *"length of LCS of `s1[0..i-1]` and `s2[0..j-1]`"*).
+2. **List the finite choices at `state`** (e.g., take vs. skip; match vs. delete/insert; buy vs. sell vs. cooldown).
+3. **Write the transition formula combining choices** (`min`, `max`, `+`, or `||`) using only **smaller** subproblems:
+   - *Linear Prefix (1D):* `dp[i]` from `dp[i-1]`, `dp[i-2]`, or `dp[i - coin]`.
+   - *Two-Sequence 2D (LCS / Edit Distance):* if `s1[i-1] == s2[j-1]` → `1 + dp[i-1][j-1]`; else → `max(dp[i-1][j], dp[i][j-1])` (or `1 + min(ins, del, rep)`).
+   - *Knapsack / Target:* 0/1 (each item once) → 1D loop capacity **backwards**; Unbounded (reuse items) → loop capacity **forwards**.
+   - *Interval `(l, r)`:* iterate length `len = 1..n`, try every split point `k` in `[l..r]`.
+4. **Set base cases & fill order** (or use Top-Down Memo: base case → `if (memo != UNSET) return memo` → compute → store & return).
+
+---
+
+[← Prev: Stage 3 — Initialization](03-initialization.md) · [Overview](../README.md) · [Next: Stage 5 — Return →](05-return.md)
