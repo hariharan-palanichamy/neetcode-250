@@ -27,7 +27,7 @@ Each stage below is a **single self-contained guide** with its own **Mermaid flo
 | File | Purpose |
 |---|---|
 | [stages/](stages/) | Self-contained stage-by-stage guides (flowchart + formal contract + actionable playbook) |
-| [WALKTHROUGHS.md](WALKTHROUGHS.md) | 3 complete interviewer-grade derivation walkthroughs (*tried first → failed → final solution*) |
+| [WALKTHROUGHS.md](WALKTHROUGHS.md) | 6 complete interviewer-grade derivation walkthroughs (Arrays/Prefix, Greedy, Sliding Window, **Graph**, **2D DP**, **Stateful Design**) |
 | [GuideSnippetTests.java](GuideSnippetTests.java) | **Layer-B Executable Verification:** compiles & tests guide rules/formulas against assumption-breaker inputs |
 | [DSATemplateStateSpace.qnt](DSATemplateStateSpace.qnt) | **Layer-A Formal Quint Spec:** verifies workflow & execution control-flow (12 invariants, 40 scenarios, 48 observations) |
 | [validate_250_coverage.ps1](validate_250_coverage.ps1) | Maps all 250 NeetCode problem titles to the 3 paradigm labels *(taxonomy labeling check only — not semantic execution proof)* |

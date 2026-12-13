@@ -27,19 +27,60 @@ public class GuideSnippetTests {
         }
     }
 
-    // 1. Horizon Greedy (Stage 1.1c Rule 3 & Stage 4 A.6 — Jump Game II)
+    // 1. Horizon Greedy with Unreachable Guard (Stage 4 A.6 & Walkthrough 2 — Jump Game II)
     static int jumpGameII(int[] nums) {
         if (nums == null || nums.length <= 1) return 0;
         int jumps = 0, currEnd = 0, farthest = 0;
         for (int i = 0; i < nums.length - 1; i++) {
             farthest = Math.max(farthest, i + nums[i]);
             if (i == currEnd) {
+                if (farthest <= currEnd) return -1; // stuck / unreachable!
                 jumps++;
                 currEnd = farthest;
                 if (currEnd >= nums.length - 1) break;
             }
         }
         return jumps;
+    }
+
+    // 1b. Binary Search First-True & Last-True with Non-Existence Verification (Stage 4 A.2)
+    static int firstTrue(int lo, int hi, java.util.function.IntPredicate feasible) {
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (feasible.test(mid)) hi = mid; else lo = mid + 1;
+        }
+        return feasible.test(lo) ? lo : -1; // MUST verify feasible(lo) when existence isn't guaranteed!
+    }
+
+    static int lastTrue(int lo, int hi, java.util.function.IntPredicate feasible) {
+        int ans = -1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (feasible.test(mid)) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+        }
+        return ans;
+    }
+
+    // 1c. Course Schedule II — Kahn's Topological BFS (Walkthrough 4)
+    static int[] courseScheduleII(int numCourses, int[][] prerequisites) {
+        if (numCourses <= 0) return new int[0];
+        List<List<Integer>> adj = new ArrayList<>();
+        int[] indegree = new int[numCourses];
+        for (int i = 0; i < numCourses; i++) adj.add(new ArrayList<>());
+        for (int[] p : prerequisites) {
+            adj.get(p[1]).add(p[0]);
+            indegree[p[0]]++;
+        }
+        Queue<Integer> q = new ArrayDeque<>();
+        for (int i = 0; i < numCourses; i++) if (indegree[i] == 0) q.offer(i);
+        int[] order = new int[numCourses];
+        int taken = 0;
+        while (!q.isEmpty()) {
+            int u = q.poll();
+            order[taken++] = u;
+            for (int v : adj.get(u)) if (--indegree[v] == 0) q.offer(v);
+        }
+        return taken == numCourses ? order : new int[0];
     }
 
     // 2. Prefix Sum + Count Map (Stage 1.1c Rule 2 & Stage 4 A.6 — Subarray Sum Equals K)
@@ -194,9 +235,23 @@ public class GuideSnippetTests {
     public static void main(String[] args) {
         System.out.println("=== LAYER-B EXECUTABLE SEMANTIC VERIFICATION ===");
 
-        // Test 1: Jump Game II counterexample for naive local greedy
+        // Test 1: Jump Game II — reachable AND unreachable ([0,1], [1,0,2]) cases!
         assertEquals("JumpGameII([2,3,1,1,4])", 2, jumpGameII(new int[]{2, 3, 1, 1, 4}));
         assertEquals("JumpGameII([0])", 0, jumpGameII(new int[]{0}));
+        assertEquals("JumpGameII([0,1]) unreachable", -1, jumpGameII(new int[]{0, 1}));
+        assertEquals("JumpGameII([1,0,2]) unreachable", -1, jumpGameII(new int[]{1, 0, 2}));
+
+        // Test 1b: Binary Search First-True & Last-True when NO value is feasible on [1, 3]!
+        assertEquals("FirstTrue([1,3], none feasible)", -1, firstTrue(1, 3, x -> false));
+        assertEquals("FirstTrue([1,3], x >= 2)", 2, firstTrue(1, 3, x -> x >= 2));
+        assertEquals("LastTrue([1,3], none feasible)", -1, lastTrue(1, 3, x -> false));
+        assertEquals("LastTrue([1,3], x <= 2)", 2, lastTrue(1, 3, x -> x <= 2));
+
+        // Test 1c: Course Schedule II — DAG diamond & cycle!
+        assertEquals("CourseScheduleII DAG diamond", "[0, 1, 2, 3]",
+            Arrays.toString(courseScheduleII(4, new int[][]{{1, 0}, {2, 0}, {3, 1}, {3, 2}})));
+        assertEquals("CourseScheduleII cycle", "[]",
+            Arrays.toString(courseScheduleII(2, new int[][]{{1, 0}, {0, 1}})));
 
         // Test 2: Subarray Sum Equals K — repeated prefix sum assumption-breaker
         assertEquals("SubarraySum([0,0], k=0)", 3, subarraySum(new int[]{0, 0}, 0));
